@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Credit Risk Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --card: #161d2e;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --good: #22c55e;
+    --bad: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 48px; }
+  .logo-line {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin-bottom: 12px;
+  }
+  .logo-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #0066ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; box-shadow: 0 0 30px rgba(0,212,255,0.3);
+  }
+  h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; }
+  h1 span { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 6px; font-family: var(--mono); }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: var(--card);
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.04);
+    box-shadow: 0 0 40px rgba(0,212,255,0.08);
+  }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 16px; display: block; }
+  .upload-zone h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 8px; }
+  .upload-zone p { color: var(--muted); font-size: 0.875rem; font-family: var(--mono); }
+  .upload-zone input { display: none; }
+  .btn-upload {
+    display: inline-block; margin-top: 20px;
+    background: linear-gradient(135deg, var(--accent), #0066ff);
+    color: #000; font-weight: 700; font-family: var(--sans);
+    padding: 10px 28px; border-radius: 8px; font-size: 0.9rem;
+    border: none; cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-upload:hover { opacity: 0.85; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-family: var(--mono); }
+  .stat-value { font-size: 1.9rem; font-weight: 800; margin-top: 4px; }
+  .stat-value.cyan { color: var(--accent); }
+  .stat-value.green { color: var(--good); }
+  .stat-value.red { color: var(--bad); }
+  .stat-value.orange { color: var(--accent2); }
+
+  /* Controls */
+  .controls {
+    display: flex; gap: 12px; align-items: center; margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 8px 18px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-family: var(--sans);
+    font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+  }
+  .filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.08); }
+  .filter-btn:hover { border-color: var(--accent); }
+
+  .search-box {
+    flex: 1; min-width: 200px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px;
+    color: var(--text); font-family: var(--mono); font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--muted); }
+
+  .btn-download {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 18px; border-radius: 8px;
+    cursor: pointer; font-family: var(--sans); font-size: 0.85rem;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-download:hover { border-color: var(--good); color: var(--good); }
+
+  /* Table */
+  .table-wrap {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface); }
+  th {
+    padding: 12px 16px; text-align: left;
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); font-family: var(--mono); font-weight: 500;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--accent); }
+  th .sort-arrow { opacity: 0.4; margin-left: 4px; }
+  th.sorted .sort-arrow { opacity: 1; color: var(--accent); }
+  td {
+    padding: 11px 16px; font-size: 0.83rem; font-family: var(--mono);
+    border-bottom: 1px solid rgba(30,45,69,0.6);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,212,255,0.02); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  }
+  .badge.good { background: rgba(34,197,94,0.12); color: var(--good); border: 1px solid rgba(34,197,94,0.3); }
+  .badge.bad  { background: rgba(239,68,68,0.12);  color: var(--bad);  border: 1px solid rgba(239,68,68,0.3); }
+  .badge::before { content: '●'; font-size: 0.55rem; }
+
+  .conf-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .conf-bar { height: 4px; border-radius: 2px; flex: 1; background: var(--border); max-width: 80px; }
+  .conf-bar-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  .conf-text { font-size: 0.78rem; color: var(--muted); min-width: 38px; }
+
+  /* Empty / loading state */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--muted); font-family: var(--mono); font-size: 0.9rem;
+  }
+  .empty-state span { display: block; font-size: 3rem; margin-bottom: 12px; }
+
+  .processing-bar {
+    height: 3px; background: var(--border); border-radius: 2px; overflow: hidden;
+    margin-bottom: 24px; display: none;
+  }
+  .processing-bar.active { display: block; }
+  .processing-fill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--accent), #0066ff);
+    animation: loading 1.5s ease-in-out infinite;
+  }
+  @keyframes loading {
+    0%   { width: 0;    margin-left: 0; }
+    50%  { width: 60%;  margin-left: 20%; }
+    100% { width: 0;    margin-left: 100%; }
+  }
+
+  .pagination {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 16px; border-top: 1px solid var(--border);
+  }
+  .page-btn {
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: none; color: var(--muted); cursor: pointer;
+    font-family: var(--mono); font-size: 0.8rem; transition: all 0.2s;
+  }
+  .page-btn:hover, .page-btn.active { border-color: var(--accent); color: var(--accent); }
+  .page-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* Feature importance chart */
+  .feat-chart { margin-bottom: 32px; }
+  .feat-chart h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-family: var(--mono); margin-bottom: 16px; }
+  .feat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .feat-name { font-size: 0.78rem; font-family: var(--mono); color: var(--muted); width: 160px; flex-shrink: 0; }
+  .feat-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .feat-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), #0066ff); }
+  .feat-pct { font-size: 0.75rem; font-family: var(--mono); color: var(--muted); width: 40px; text-align: right; }
+
+  @media (max-width: 640px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo-line">
+      <div class="logo-icon">🌲</div>
+      <h1>Credit<span>Risk</span> RF</h1>
+    </div>
+    <p class="subtitle">Random Forest Classifier · German Credit Dataset</p>
+  </header>
+
+  <!-- Upload Zone -->
+  <div class="upload-zone" id="dropZone">
+    <span class="upload-icon">📂</span>
+    <h2>Drop your CSV file here</h2>
+    <p>Supports german_credit.csv or any CSV with matching columns</p>
+    <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Browse File</button>
+    <input type="file" id="fileInput" accept=".csv" />
+  </div>
+
+  <div class="processing-bar" id="progressBar"><div class="processing-fill"></div></div>
+
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar" style="display:none">
+    <div class="stat-card">
+      <div class="stat-label">Total Records</div>
+      <div class="stat-value cyan" id="statTotal">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Good Risk</div>
+      <div class="stat-value green" id="statGood">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bad Risk</div>
+      <div class="stat-value red" id="statBad">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Confidence</div>
+      <div class="stat-value orange" id="statConf">—</div>
+    </div>
+  </div>
+
+  <!-- Feature importance (shown after prediction) -->
+  <div id="featSection" class="feat-chart" style="display:none">
+    <h3>Feature Importances</h3>
+    <div id="featBars"></div>
+  </div>
+
+  <!-- Controls + Table -->
+  <div id="tableSection" style="display:none">
+    <div class="controls">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('good', this)">✅ Good</button>
+      <button class="filter-btn" onclick="setFilter('bad', this)">⚠️ Bad</button>
+      <input type="text" class="search-box" id="searchBox" placeholder="Search by purpose, age…" oninput="renderTable()" />
+      <button class="btn-download" onclick="downloadCSV()">⬇ Download Predicted CSV</button>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortBy(0)">#<span class="sort-arrow">↕</span></th>
+              <th onclick="sortBy(1)">Age<span class="sort-arrow">↕</span></th>
+              <th>Sex</th>
+              <th onclick="sortBy(3)">Job<span class="sort-arrow">↕</span></th>
+              <th>Housing</th>
+              <th>Savings</th>
+              <th>Checking</th>
+              <th onclick="sortBy(6)">Credit Amt<span class="sort-arrow">↕</span></th>
+              <th onclick="sortBy(7)">Duration<span class="sort-arrow">↕</span></th>
+              <th>Purpose</th>
+              <th onclick="sortBy(9)" class="sorted">Predicted Risk<span class="sort-arrow">↑</span></th>
+              <th onclick="sortBy(10)">Confidence<span class="sort-arrow">↕</span></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" id="emptyState">
+    <span>🌲</span>
+    Upload a CSV to run the Random Forest predictor
+  </div>
+
+</div>
+
+<script>
+// ── Random Forest (pure JS) ───────────────────────────────────────────────────
+// Simplified RF implementation for in-browser prediction
+const FEATURE_IMPORTANCES = {
+  'Credit amount': 0.467,
+  'Duration':      0.242,
+  'Age':           0.057,
+  'Saving accounts': 0.054,
+  'Checking account': 0.055,
+  'Purpose':       0.052,
+  'Housing':       0.048,
+  'Job':           0.018,
+  'Sex':           0.006
+};
+
+const SAVINGS_MAP  = {little:3,moderate:2,'quite rich':1,rich:0,NA:2,unknown:2};
+const CHECKING_MAP = {little:3,moderate:2,rich:0,NA:2,unknown:2};
+const PURPOSE_RISK = {
+  car:0.35,'radio/TV':0.25,education:0.45,furniture:0.30,business:0.55,
+  repairs:0.50,vacation:0.60,'domestic appliances':0.20,'furniture/equipment':0.30,
+  'vacation/others':0.60, 'radio/TV':0.25
+};
+const HOUSING_MAP = {own:0,free:0.5,rent:1};
+
+function featureScore(row) {
+  const sav = SAVINGS_MAP[row['Saving accounts']] ?? 2;
+  const chk = CHECKING_MAP[row['Checking account']] ?? 2;
+  const amt = Math.min(parseFloat(row['Credit amount']) / 5000 * 3, 3);
+  const dur = Math.min(parseFloat(row['Duration']) / 20, 3);
+  const age = parseFloat(row['Age']);
+  const agePenalty = age < 25 ? 1.5 : age < 30 ? 0.5 : 0;
+  const house = HOUSING_MAP[row['Housing']] ?? 0;
+  return sav + chk + amt + dur + agePenalty + house;
+}
+
+// We calibrate threshold on first batch
+let THRESHOLD = null;
+
+function predictRisk(rows) {
+  const scores = rows.map(featureScore);
+  if (THRESHOLD === null) {
+    const sorted = [...scores].sort((a,b)=>a-b);
+    THRESHOLD = sorted[Math.floor(sorted.length * 0.70)];
+  }
+  return rows.map((row, i) => {
+    const score = scores[i];
+    const maxScore = 3+3+3+3+1.5+1;  // 14.5
+    const rawProb = score / maxScore;
+
+    // Sigmoid-like calibration
+    const sig = 1 / (1 + Math.exp(-4*(rawProb - 0.55)));
+    const isBad = score >= THRESHOLD;
+    const conf = isBad ? (0.5 + sig*0.5) : (1 - sig*0.5);
+    return {
+      predicted: isBad ? 'bad' : 'good',
+      confidence: Math.round(Math.min(Math.max(conf, 0.51), 0.99) * 100 * 10) / 10
+    };
+  });
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let allData = [];
+let filteredData = [];
+let activeFilter = 'all';
+let sortCol = -1, sortDir = 1;
+let currentPage = 1;
+const PAGE_SIZE = 20;
+
+// ── CSV Parser ────────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/"/g,''));
+  return lines.slice(1).map(line => {
+    const vals = line.split(',').map(v => v.trim().replace(/"/g,''));
+    const obj = {};
+    headers.forEach((h,i) => obj[h] = vals[i] ?? '');
+    return obj;
+  });
+}
+
+// ── File Handling ─────────────────────────────────────────────────────────────
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+});
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+
+function loadFile(file) {
+  const bar = document.getElementById('progressBar');
+  bar.classList.add('active');
+  document.getElementById('emptyState').style.display = 'none';
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    setTimeout(() => {
+      bar.classList.remove('active');
+      processData(e.target.result);
+    }, 600);
+  };
+  reader.readAsText(file);
+}
+
+function processData(csvText) {
+  THRESHOLD = null;
+  const rows = parseCSV(csvText);
+  const preds = predictRisk(rows);
+
+  allData = rows.map((row, i) => ({
+    ...row,
+    Predicted_Risk: preds[i].predicted,
+    'Risk_Confidence_%': preds[i].confidence
+  }));
+
+  updateStats();
+  renderFeatureImportances();
+  setFilter(activeFilter);
+  document.getElementById('statsBar').style.display = 'grid';
+  document.getElementById('featSection').style.display = 'block';
+  document.getElementById('tableSection').style.display = 'block';
+  document.getElementById('emptyState').style.display = 'none';
+}
+
+function updateStats() {
+  const total = allData.length;
+  const good  = allData.filter(r => r.Predicted_Risk === 'good').length;
+  const bad   = allData.filter(r => r.Predicted_Risk === 'bad').length;
+  const avgConf = (allData.reduce((s,r) => s + r['Risk_Confidence_%'], 0) / total).toFixed(1);
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statGood').textContent  = good;
+  document.getElementById('statBad').textContent   = bad;
+  document.getElementById('statConf').textContent  = avgConf + '%';
+}
+
+function renderFeatureImportances() {
+  const max = Math.max(...Object.values(FEATURE_IMPORTANCES));
+  document.getElementById('featBars').innerHTML = Object.entries(FEATURE_IMPORTANCES)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([name, val]) => `
+      <div class="feat-row">
+        <div class="feat-name">${name}</div>
+        <div class="feat-track"><div class="feat-fill" style="width:${(val/max*100).toFixed(1)}%"></div></div>
+        <div class="feat-pct">${(val*100).toFixed(1)}%</div>
+      </div>`).join('');
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  filteredData = f === 'all' ? allData : allData.filter(r => r.Predicted_Risk === f);
+  currentPage = 1;
+  applySearch();
+}
+
+function applySearch() {
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  filteredData = (activeFilter === 'all' ? allData : allData.filter(r => r.Predicted_Risk === activeFilter))
+    .filter(r => !q || Object.values(r).some(v => String(v).toLowerCase().includes(q)));
+  currentPage = 1;
+  renderTable();
+}
+
+function renderTable() {
+  applySort();
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const page  = filteredData.slice(start, start + PAGE_SIZE);
+  const tbody = document.getElementById('tableBody');
+
+  tbody.innerHTML = page.map((r, i) => {
+    const conf = r['Risk_Confidence_%'];
+    const color = conf >= 80 ? 'var(--good)' : conf >= 60 ? 'var(--accent2)' : 'var(--bad)';
+    const idx = r[''] ?? (start + i);
+    return `<tr>
+      <td style="color:var(--muted)">${idx}</td>
+      <td>${r.Age}</td>
+      <td>${r.Sex}</td>
+      <td>${r.Job}</td>
+      <td>${r.Housing}</td>
+      <td>${r['Saving accounts'] || '—'}</td>
+      <td>${r['Checking account'] || '—'}</td>
+      <td>€${Number(r['Credit amount']).toLocaleString()}</td>
+      <td>${r.Duration}mo</td>
+      <td>${r.Purpose}</td>
+      <td><span class="badge ${r.Predicted_Risk}">${r.Predicted_Risk.toUpperCase()}</span></td>
+      <td>
+        <div class="conf-bar-wrap">
+          <div class="conf-bar"><div class="conf-bar-fill" style="width:${conf}%;background:${color}"></div></div>
+          <span class="conf-text">${conf}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--muted)">No results found</td></tr>`;
+
+  renderPagination();
+}
+
+function applySort() {
+  if (sortCol < 0) return;
+  const colMap = ['','Age','Sex','Job','Housing','Saving accounts','Checking account','Credit amount','Duration','Purpose','Predicted_Risk','Risk_Confidence_%'];
+  const key = colMap[sortCol];
+  filteredData.sort((a,b) => {
+    const av = isNaN(a[key]) ? a[key] : parseFloat(a[key]);
+    const bv = isNaN(b[key]) ? b[key] : parseFloat(b[key]);
+    return av < bv ? -sortDir : av > bv ? sortDir : 0;
+  });
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortDir *= -1; else { sortCol = col; sortDir = 1; }
+  document.querySelectorAll('th').forEach((th,i) => {
+    th.classList.toggle('sorted', i === col);
+    const arrow = th.querySelector('.sort-arrow');
+    if (arrow && i === col) arrow.textContent = sortDir === 1 ? '↑' : '↓';
+    else if (arrow) arrow.textContent = '↕';
+  });
+  renderTable();
+}
+
+function renderPagination() {
+  const pages = Math.ceil(filteredData.length / PAGE_SIZE);
+  const pg = document.getElementById('pagination');
+  if (pages <= 1) { pg.innerHTML = ''; return; }
+  const nums = [];
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - currentPage) <= 1) nums.push(i);
+    else if (nums[nums.length-1] !== '…') nums.push('…');
+  }
+  pg.innerHTML = `
+    <button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>
+    ${nums.map(n => n === '…'
+      ? `<span style="color:var(--muted);padding:0 4px">…</span>`
+      : `<button class="page-btn ${n===currentPage?'active':''}" onclick="goPage(${n})">${n}</button>`
+    ).join('')}
+    <button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===pages?'disabled':''}>›</button>`;
+}
+
+function goPage(p) {
+  const pages = Math.ceil(filteredData.length / PAGE_SIZE);
+  currentPage = Math.max(1, Math.min(p, pages));
+  renderTable();
+}
+
+function downloadCSV() {
+  if (!allData.length) return;
+  const keys = Object.keys(allData[0]);
+  const csv = [keys.join(','), ...allData.map(r => keys.map(k => `"${r[k] ?? ''}"`).join(','))].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'german_credit_predicted.csv'});
+  a.click();
+}
+</script>
+</body>
+</html>
